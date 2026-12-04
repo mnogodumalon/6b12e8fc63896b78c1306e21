@@ -31,6 +31,8 @@ export type MessageFieldKey<E extends EntityKey> = E extends keyof MessageFields
 
 export const REQUIRED_MESSAGES: { [E in EntityKey]?: Partial<Record<MessageFieldKey<E>, string>> } = {
   // <custom:messages>
+  mitglieder: { anrede: "Bitte die Anrede wählen.", vorname: "Bitte den Vornamen eingeben.", nachname: "Bitte den Nachnamen eingeben.", geburtsdatum: "Bitte das Geburtsdatum wählen.", strasse: "Bitte die Straße eingeben.", hausnummer: "Bitte die Hausnummer eingeben.", plz: "Bitte die Postleitzahl eingeben.", ort: "Bitte den Ort eingeben.", email: "Bitte die E-Mail-Adresse eingeben.", mitgliedsart: "Bitte eine Mitgliedsart wählen." },
+  mitgliedsantraege: { mitgliedsart: "Bitte eine Mitgliedsart wählen.", anrede: "Bitte die Anrede wählen.", vorname: "Bitte den Vornamen eingeben.", nachname: "Bitte den Nachnamen eingeben.", geburtsdatum: "Bitte das Geburtsdatum wählen.", strasse: "Bitte Straße und Hausnummer eingeben.", plz: "Bitte die Postleitzahl eingeben.", ort: "Bitte den Ort eingeben.", email: "Bitte die E-Mail-Adresse eingeben.", zeitschrift: "Bitte die Zeitschrift gedruckt oder digital wählen.", kontoinhaber: "Bitte den Kontoinhaber eingeben.", iban: "Bitte die IBAN eingeben.", sepa_zustimmung: "Bitte dem SEPA-Mandat zustimmen.", satzung_akzeptiert: "Bitte die Satzung akzeptieren.", datenschutz_akzeptiert: "Bitte die Datenschutzerklärung akzeptieren." },
   // </custom:messages>
 };
 

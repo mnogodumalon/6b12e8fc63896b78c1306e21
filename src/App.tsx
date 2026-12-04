@@ -19,6 +19,9 @@ const IntentFields = lazy(() => import('@/pages/IntentFields'));
 const IntentsAdmin = lazy(() => import('@/pages/IntentsAdmin'));
 const AppMap = lazy(() => import('@/pages/AppMap'));
 // <custom:imports>
+const IntentMitgliedAusAntragAnlegenPage = lazy(() => import('@/pages/intents/MitgliedAusAntragAnlegenPage'));
+import { DashboardSkeleton } from '@/components/DashboardStates';
+const IntentMitgliedAktivierenPage = lazy(() => import('@/pages/intents/MitgliedAktivierenPage'));
 // </custom:imports>
 
 // Lazy: public pages live outside <Layout> and only load on /#/public/:slug —
@@ -108,6 +111,8 @@ export default function App() {
                 <Route path="verwaltung/oeffentliche-seiten" element={<PublicPagesAdmin />} />
                 <Route path="verwaltung/oeffentliche-seiten/:slug/felder" element={<PublicPageFields />} />
                 {/* <custom:routes> */}
+                <Route path="intents/mitglied-aus-antrag-anlegen" element={<Suspense fallback={<DashboardSkeleton />}><IntentMitgliedAusAntragAnlegenPage /></Suspense>} />
+                <Route path="intents/mitglied-aktivieren" element={<Suspense fallback={<DashboardSkeleton />}><IntentMitgliedAktivierenPage /></Suspense>} />
                 {/* </custom:routes> */}
                 {/* An unknown hash (a bookmark from before a rebuild renamed the
                     flows, a mistyped link) must not be a blank page. */}
