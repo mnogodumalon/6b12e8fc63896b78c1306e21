@@ -1,0 +1,21 @@
+{
+  "entities": {
+    "Mitglieder": {
+      "placeholders_set": 13,
+      "defaults_keys": [
+        "eintrittsdatum",
+        "status"
+      ],
+      "computed_keys": [],
+      "reason": "Keine Formeln, da das Formular reine Stammdaten ohne numerische Felder enthält."
+    },
+    "Mitgliedsanträge": {
+      "placeholders_set": 26,
+      "defaults_keys": [
+        "zeitschrift"
+      ],
+      "computed_keys": [],
+      "reason": "Der Beitrag hängt von der Mitgliedsart ab, was eine Fallunterscheidung braucht und mit der Formelgrammatik nicht möglich ist, daher keine Formel."
+    }
+  }
+}

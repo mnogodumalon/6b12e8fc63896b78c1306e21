@@ -1,0 +1,29 @@
+{
+  "pages": {
+    "en": {
+      "Aktive Mitglieder": "Active members",
+      "Aktivieren": "Activate",
+      "Aktivierung gestartet": "Activation started",
+      "Alle Anträge sind bearbeitet — nichts wartet auf dich.": "All applications have been processed — nothing is waiting for you.",
+      "Alle Mitglieder haben eine Nummer.": "All members have a number.",
+      "Anlegen": "Create",
+      "Antrag": "Application",
+      "Anträge zur Prüfung": "Applications for review",
+      "Beitrag offener Anträge": "Fees of open applications",
+      "Den Status ändert die Geschäftsstelle über „Mitglied aktivieren“.": "The status is changed by the office via \"Activate member\".",
+      "Familie von": "Family of",
+      "Im Ablauf bestätigen": "Confirm in workflow",
+      "Keine Nummer": "No number",
+      "Keine neuen Anträge — sobald jemand online beantragt, erscheint der Antrag hier.": "No new applications — as soon as someone applies online, the application will appear here.",
+      "Mitglied aktivieren": "Activate member",
+      "Mitglied aus Antrag anlegen": "Create member from application",
+      "Mitglied erfassen": "Add member",
+      "Nr. {0}": "No. {0}",
+      "Offene Anträge": "Open applications",
+      "Ohne Mitgliedsnummer": "Without member number",
+      "{0} brauchen noch eine Mitgliedsnummer.": "{0} still need a member number.",
+      "{0} warten auf deine Prüfung.": "{0} waiting for your review."
+    }
+  },
+  "v": 1
+}

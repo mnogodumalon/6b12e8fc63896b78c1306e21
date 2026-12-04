@@ -1,0 +1,649 @@
+{
+  "version": 1,
+  "language": "de",
+  "understanding": {
+    "summary": "Der Verband bietet den Mitgliedsantrag online als öffentliche Seite in sechs Schritten an: Mitgliedsart (bei ermäßigt mit Nachweis, bei Fördermitglied mit Betrag), persönliche Angaben (unter 18 mit Zustimmung und Angaben des Erziehungsberechtigten), Familienmitglieder, Interessen und Zeitschrift, SEPA-Zahlung und Zusammenfassung mit Satzung und Datenschutz. Der Jahresbeitrag inklusive Spende ist beim Ausfüllen immer sichtbar. Intern prüft die Geschäftsstelle den Antrag, legt Mitglieder an (jedes Familienmitglied als eigenes Mitglied), vergibt die Mitgliedsnummer und setzt den Status auf aktiv. Öffentlich sieht niemand Mitglieder.",
+    "outside_users": [
+      {
+        "who": "Antragsteller",
+        "does": "füllen den Mitgliedsantrag online aus und senden ihn ab"
+      },
+      {
+        "who": "Mitglieder",
+        "does": "ändern später ihre Bankverbindung"
+      }
+    ],
+    "roles": [
+      "Geschäftsstelle",
+      "Mitglied",
+      "Antragsteller"
+    ],
+    "main_tasks": [
+      "Online-Mitgliedsantrag entgegennehmen",
+      "Antrag prüfen und Mitglied anlegen",
+      "Mitgliedsnummer vergeben und Status auf aktiv setzen",
+      "Familienmitglieder als eigene Mitglieder führen",
+      "Bankverbindung ändern"
+    ],
+    "platform_roles": [
+      {
+        "persona": "Geschäftsstelle",
+        "role": "datenverarbeitung",
+        "apps": [
+          "mitglieder",
+          "mitgliedsantraege"
+        ]
+      },
+      {
+        "persona": "Vorstand",
+        "role": "administrator",
+        "apps": [
+          "mitglieder",
+          "mitgliedsantraege"
+        ]
+      }
+    ],
+    "wish_kind": "plain",
+    "wish_signals": []
+  },
+  "flows": [
+    {
+      "slug": "mitglied-aus-antrag-anlegen",
+      "label": {
+        "de": "Mitglied aus Antrag anlegen",
+        "en": "Create member from application"
+      },
+      "description": "Die Geschäftsstelle prüft einen eingegangenen Mitgliedsantrag und legt daraus das Mitglied an. Bei Familienmitgliedschaft wird jedes weitere Familienmitglied als eigenes Mitglied angelegt und mit dem Hauptmitglied verknüpft.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "mitglieder",
+          "op": "create",
+          "when": "always",
+          "fields": {
+            "anrede": "user:from_pick:mitgliedsantraege.anrede",
+            "vorname": "user:from_pick:mitgliedsantraege.vorname",
+            "nachname": "user:from_pick:mitgliedsantraege.nachname",
+            "geburtsdatum": "user:from_pick:mitgliedsantraege.geburtsdatum",
+            "strasse": "user:from_pick:mitgliedsantraege.strasse",
+            "hausnummer": "user",
+            "plz": "user:from_pick:mitgliedsantraege.plz",
+            "ort": "user:from_pick:mitgliedsantraege.ort",
+            "email": "user:from_pick:mitgliedsantraege.email",
+            "telefon": "user:from_pick:mitgliedsantraege.telefon",
+            "mitgliedsart": "user:from_pick:mitgliedsantraege.mitgliedsart",
+            "arbeitsgruppen": "user:from_pick:mitgliedsantraege.arbeitsgruppen",
+            "zeitschrift": "user:from_pick:mitgliedsantraege.zeitschrift",
+            "kontoinhaber": "user:from_pick:mitgliedsantraege.kontoinhaber",
+            "iban": "user:from_pick:mitgliedsantraege.iban",
+            "sepa_mandat": "user:from_pick:mitgliedsantraege.sepa_zustimmung",
+            "status": "fixed:beantragt"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "mitglieder",
+          "op": "create",
+          "when": "optional",
+          "fields": {
+            "hauptmitglied": "picked",
+            "anrede": "user",
+            "vorname": "user:from_pick_line:mitgliedsantraege.familie_weitere",
+            "nachname": "user",
+            "geburtsdatum": "user",
+            "strasse": "user",
+            "hausnummer": "user",
+            "plz": "user:from_pick:mitgliedsantraege.plz",
+            "ort": "user:from_pick:mitgliedsantraege.ort",
+            "email": "user:from_pick:mitgliedsantraege.email",
+            "mitgliedsart": "fixed:familie",
+            "status": "fixed:beantragt"
+          },
+          "multiple": true,
+          "needs": {},
+          "defaults": []
+        },
+        {
+          "entity": "mitgliedsantraege",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "mitglied": "picked"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `mitglied-aus-antrag-anlegen` — Mitglied aus Antrag anlegen\nDie Geschäftsstelle prüft einen eingegangenen Mitgliedsantrag und legt daraus das Mitglied an. Bei Familienmitgliedschaft wird jedes weitere Familienmitglied als eigenes Mitglied angelegt und mit dem Hauptmitglied verknüpft.\n\n## Your hook — import it, never rebuild what it owns\n`import { useMitgliedAusAntragAnlegenFlow } from '@/lib/journey/flows/MitgliedAusAntragAnlegen';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick: hauptmitglied, mitglied), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `mitgliedsantraege`: `{...flow.picks.mitgliedsantraege.select} {...flow.pick('mitgliedsantraege')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Offenen Mitgliedsantrag auswählen, zu dem noch kein Mitglied angelegt wurde\n2. Angaben des Antrags prüfen und übernehmen, Straße und Hausnummer trennen\n3. Bei Familie: mehrere weitere Familienmitglieder mit Vorname, Nachname und Geburtsdatum aus dem Antrag übernehmen\n4. Mitglied anlegen und mit dem Antrag verknüpfen\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- creates `mitglieder`:\n    - `anrede`: prefilled from the picked record's `mitgliedsantraege.anrede` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `vorname`: prefilled from the picked record's `mitgliedsantraege.vorname` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `nachname`: prefilled from the picked record's `mitgliedsantraege.nachname` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `geburtsdatum`: prefilled from the picked record's `mitgliedsantraege.geburtsdatum` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `strasse`: prefilled from the picked record's `mitgliedsantraege.strasse` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `hausnummer`: the user enters it (bind it through the layer: form.field/…)\n    - `plz`: prefilled from the picked record's `mitgliedsantraege.plz` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `ort`: prefilled from the picked record's `mitgliedsantraege.ort` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `email`: prefilled from the picked record's `mitgliedsantraege.email` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `telefon`: prefilled from the picked record's `mitgliedsantraege.telefon` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `mitgliedsart`: prefilled from the picked record's `mitgliedsantraege.mitgliedsart` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `arbeitsgruppen`: prefilled from the picked record's `mitgliedsantraege.arbeitsgruppen` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `zeitschrift`: prefilled from the picked record's `mitgliedsantraege.zeitschrift` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `kontoinhaber`: prefilled from the picked record's `mitgliedsantraege.kontoinhaber` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `iban`: prefilled from the picked record's `mitgliedsantraege.iban` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `sepa_mandat`: prefilled from the picked record's `mitgliedsantraege.sepa_zustimmung` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `status`: fixed value `beantragt` — set it in the plan step's values, never ask\n- creates `mitglieder` (only when the flow needs it) — SEVERAL per run: `flow.lists.mitglieder` holds the entries (add/remove/edit), render the editor's fields inside `<ListEntries list={flow.lists.mitglieder}>` on their own step; the plan creates one record per entry:\n    - `hauptmitglied`: from the record the user picks in this flow\n    - `anrede`: the user enters it (bind it through the layer: form.field/…)\n    - `vorname`: the user takes ONE suggestion of the picked record's list `mitgliedsantraege.familie_weitere` — render `<SuggestionPicker {...flow.suggest('vorname')} />` (one row per line, one click takes it) next to the field's control, which stays editable; never copy the whole list into the field\n    - `nachname`: the user enters it (bind it through the layer: form.field/…)\n    - `geburtsdatum`: the user enters it (bind it through the layer: form.field/…)\n    - `strasse`: the user enters it (bind it through the layer: form.field/…)\n    - `hausnummer`: the user enters it (bind it through the layer: form.field/…)\n    - `plz`: prefilled from the picked record's `mitgliedsantraege.plz` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `ort`: prefilled from the picked record's `mitgliedsantraege.ort` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `email`: prefilled from the picked record's `mitgliedsantraege.email` by the hook (a path follows each reference), the user may change it — bind it, never set it yourself\n    - `mitgliedsart`: fixed value `familie` — set it in the plan step's values, never ask\n    - `status`: fixed value `beantragt` — set it in the plan step's values, never ask\n- updates `mitgliedsantraege`:\n    - `mitglied`: from the record the user picks in this flow\n\n## Reads\n- `mitgliedsantraege` columns vorname, nachname, mitgliedsart, jahresbeitrag, email\n\n## Narrow these picks (the plan has no filter for them — J-3)\n- `hauptmitglied` picks `mitglieder`, but the plan calls 'status' its status field: pass `where: { hauptmitglied: r => … }` to the hook so the step offers only the records that belong here (the open ones, the ones of the picked parent) — never every record of every state\n\n## Success page\n- shows: `mitglieder.nachname`, `mitglieder.status`\n- next flows to offer: `mitglied-aktivieren`\n\n## Never write these — another flow or a tool owns them\n- `mitglieder.eintrittsdatum` (owner: intent `mitglied-aktivieren`)\n- `mitglieder.mitgliedsnummer` (owner: tool `mitgliedsnummer-vergeben`)\n- `mitgliedsantraege.jahresbeitrag` (owner: tool `jahresbeitrag-berechnen`)\n"
+    },
+    {
+      "slug": "mitglied-aktivieren",
+      "label": {
+        "de": "Mitglied aktivieren",
+        "en": "Activate member"
+      },
+      "description": "Nach der Prüfung setzt die Geschäftsstelle das Mitglied auf aktiv und trägt das Eintrittsdatum ein. Die Mitgliedsnummer vergibt ein Werkzeug automatisch beim Anlegen.",
+      "priority": "must",
+      "writes": [
+        {
+          "entity": "mitglieder",
+          "op": "update",
+          "when": "always",
+          "fields": {
+            "status": "fixed:aktiv",
+            "eintrittsdatum": "derived:today"
+          },
+          "multiple": false,
+          "needs": {},
+          "defaults": []
+        }
+      ],
+      "required": [],
+      "brief": "# Flow `mitglied-aktivieren` — Mitglied aktivieren\nNach der Prüfung setzt die Geschäftsstelle das Mitglied auf aktiv und trägt das Eintrittsdatum ein. Die Mitgliedsnummer vergibt ein Werkzeug automatisch beim Anlegen.\n\n## Your hook — import it, never rebuild what it owns\n`import { useMitgliedAktivierenFlow } from '@/lib/journey/flows/MitgliedAktivieren';` — generated from the Schreibliste below. It OWNS the form(s), one record search per picked field (columns and filter from the plan) and the submit plan with every fixed and derived value. You compose: `flow.forms.<entity>` for <Bound>/<Field>, `{...flow.picks.<field>.select} {...flow.pick('<field>')}` (or `flow.pickMany` for a multi pick) for <EntitySelectStep>, `flow.validateStep(n)` in StepNav.onNext, `flow.submit` + `flow.formList` for SummaryStep/SuccessStep, `flow.reset()`; what the hook does not own reads through its door `flow.port` — availability `useOccupancy(flow.port, '<entity>', { resource })`, a count `useRecordCount(flow.port, …)` — never import servicePort next to the hook. Options: `steps` (field → step), `items` (how a hit reads, per pick), `initial`, `messages`. The hook's docblock in .lane-context.md shows the exact call. This flow CHANGES a record of `mitglieder`: `{...flow.picks.mitglieder.select} {...flow.pick('mitglieder')}` picks it, the hook prefills the form with its current values and updates THAT record — never a create step, never a list from useDashboardData. Never import servicePort, useStepForm, useJourneySubmit, useRecordSearch or useDashboardData in this page — check-intents refuses a page that uses the hook and any of them.\n\n## Steps (in this order)\n1. Mitglied im Status beantragt auswählen\n2. Angaben prüfen\n3. Status auf aktiv setzen, Eintrittsdatum ist heute\n\n## Schreibliste — the ONLY writes this flow makes (the gate compares your plan steps with this list)\n- updates `mitglieder`:\n    - `status`: fixed value `aktiv` — set it in the plan step's values, never ask\n    - `eintrittsdatum`: derived: today() — set it in the plan step, never ask\n\n## Reads\n- `mitglieder` columns vorname, nachname, mitgliedsnummer, mitgliedsart, status\n\n## Checks BEFORE the write (block the submit with the message when they fail) — pass them as the hook's `check` option (fresh reads; return the message that refuses, or null): never call useJourneySubmit yourself\n- required_context (field=`mitglieder.mitgliedsnummer`) — message: „Das Mitglied hat noch keine Mitgliedsnummer und kann nicht aktiviert werden.“\n\n## Success page\n- the success page offers the way back — `undo={flow.undo}` on <SuccessStep>: „Aktivierung zurücknehmen“ sets status=beantragt\n- shows: `mitglieder.mitgliedsnummer`, `mitglieder.status`, `mitglieder.eintrittsdatum`\n\n## Never write these — another flow or a tool owns them\n- `mitglieder.anrede` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.vorname` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.nachname` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.geburtsdatum` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.strasse` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.hausnummer` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.plz` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.ort` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.email` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.telefon` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.mitgliedsart` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.arbeitsgruppen` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.zeitschrift` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.kontoinhaber` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.iban` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.sepa_mandat` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.hauptmitglied` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitgliedsantraege.mitglied` (owner: intent `mitglied-aus-antrag-anlegen`)\n- `mitglieder.mitgliedsnummer` (owner: tool `mitgliedsnummer-vergeben`)\n- `mitgliedsantraege.jahresbeitrag` (owner: tool `jahresbeitrag-berechnen`)\n"
+    }
+  ],
+  "public_pages": [
+    {
+      "slug": "mitgliedsantrag",
+      "purpose": "Antragsteller füllen den Mitgliedsantrag in sechs Schritten aus: Mitgliedsart (bei ermäßigt mit Nachweis, bei Fördermitglied mit Betrag), persönliche Angaben (unter 18 mit Zustimmung und Angaben des Erziehungsberechtigten), Familienmitglieder bei Familie, Arbeitsgruppen und Zeitschrift, SEPA-Zahlung mit IBAN-Prüfung, Zusammenfassung mit Satzung und Datenschutz. Der Jahresbeitrag inklusive Spende ist beim Ausfüllen immer sichtbar. Es werden keine Mitglieder angezeigt.",
+      "designed": true,
+      "publish": true,
+      "lists": [],
+      "creates": [
+        {
+          "entity": "mitgliedsantraege",
+          "fields": {
+            "mitgliedsart": "user",
+            "nachweis": "user",
+            "foerderbetrag": "user",
+            "anrede": "user",
+            "vorname": "user",
+            "nachname": "user",
+            "geburtsdatum": "user",
+            "strasse": "user",
+            "plz": "user",
+            "ort": "user",
+            "email": "user",
+            "telefon": "user",
+            "erziehungsberechtigter_zustimmung": "user",
+            "erziehungsberechtigter_vorname": "user",
+            "erziehungsberechtigter_nachname": "user",
+            "erziehungsberechtigter_email": "user",
+            "familie_1_vorname": "user",
+            "familie_1_nachname": "user",
+            "familie_1_geburtsdatum": "user",
+            "familie_2_vorname": "user",
+            "familie_2_nachname": "user",
+            "familie_2_geburtsdatum": "user",
+            "familie_3_vorname": "user",
+            "familie_3_nachname": "user",
+            "familie_3_geburtsdatum": "user",
+            "familie_weitere": "user",
+            "arbeitsgruppen": "user",
+            "zeitschrift": "user",
+            "spende": "user",
+            "kontoinhaber": "user",
+            "iban": "user",
+            "sepa_zustimmung": "user",
+            "satzung_akzeptiert": "user",
+            "datenschutz_akzeptiert": "user"
+          },
+          "fixed": {},
+          "multiple": false,
+          "show_when": [
+            {
+              "field": "nachweis",
+              "when": "mitgliedsart",
+              "values": [
+                "ermaessigt"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "foerderbetrag",
+              "when": "mitgliedsart",
+              "values": [
+                "foerder"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_1_vorname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_1_nachname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_1_geburtsdatum",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_2_vorname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_2_nachname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_2_geburtsdatum",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_3_vorname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_3_nachname",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_3_geburtsdatum",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            },
+            {
+              "field": "familie_weitere",
+              "when": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in",
+              "unheld": ""
+            }
+          ],
+          "previews": [
+            {
+              "field": "jahresbeitrag",
+              "formula": "field(foerderbetrag) + field(spende)",
+              "unheld": ""
+            }
+          ],
+          "derived": []
+        }
+      ],
+      "visitor_fields": [],
+      "page_sets": [],
+      "record_key": {},
+      "editable": {},
+      "edit_own": false,
+      "link_param": null,
+      "door_per_record": null,
+      "vote": null,
+      "entry": {
+        "entity": "mitgliedsantraege",
+        "fields": [
+          {
+            "key": "mitgliedsart",
+            "required": true
+          },
+          {
+            "key": "nachweis",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "ermaessigt"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "foerderbetrag",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "foerder"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "anrede",
+            "required": true
+          },
+          {
+            "key": "vorname",
+            "required": true
+          },
+          {
+            "key": "nachname",
+            "required": true
+          },
+          {
+            "key": "geburtsdatum",
+            "required": true
+          },
+          {
+            "key": "strasse",
+            "required": true
+          },
+          {
+            "key": "plz",
+            "required": true
+          },
+          {
+            "key": "ort",
+            "required": true
+          },
+          {
+            "key": "email",
+            "required": true
+          },
+          {
+            "key": "telefon",
+            "required": false
+          },
+          {
+            "key": "erziehungsberechtigter_zustimmung",
+            "required": false
+          },
+          {
+            "key": "erziehungsberechtigter_vorname",
+            "required": false
+          },
+          {
+            "key": "erziehungsberechtigter_nachname",
+            "required": false
+          },
+          {
+            "key": "erziehungsberechtigter_email",
+            "required": false
+          },
+          {
+            "key": "familie_1_vorname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_1_nachname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_1_geburtsdatum",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_2_vorname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_2_nachname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_2_geburtsdatum",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_3_vorname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_3_nachname",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_3_geburtsdatum",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "familie_weitere",
+            "required": false,
+            "when": {
+              "field": "mitgliedsart",
+              "values": [
+                "familie"
+              ],
+              "op": "in"
+            }
+          },
+          {
+            "key": "arbeitsgruppen",
+            "required": false
+          },
+          {
+            "key": "zeitschrift",
+            "required": true
+          },
+          {
+            "key": "spende",
+            "required": false
+          },
+          {
+            "key": "kontoinhaber",
+            "required": true
+          },
+          {
+            "key": "iban",
+            "required": true
+          },
+          {
+            "key": "sepa_zustimmung",
+            "required": true
+          },
+          {
+            "key": "satzung_akzeptiert",
+            "required": true
+          },
+          {
+            "key": "datenschutz_akzeptiert",
+            "required": true
+          }
+        ],
+        "linkRef": null,
+        "shownRef": null,
+        "subject": null,
+        "keyField": null,
+        "deviceFields": [],
+        "entries": null,
+        "reads": {},
+        "unheld": [],
+        "systemFields": [],
+        "multiRef": null,
+        "parent": null,
+        "children": null,
+        "previews": [
+          {
+            "field": "jahresbeitrag",
+            "tree": {
+              "op": "add",
+              "left": {
+                "kind": "field",
+                "key": "foerderbetrag"
+              },
+              "right": {
+                "kind": "field",
+                "key": "spende"
+              }
+            }
+          }
+        ],
+        "overview": null,
+        "choices": []
+      },
+      "brief": "# Public page `mitgliedsantrag`\nAntragsteller füllen den Mitgliedsantrag in sechs Schritten aus: Mitgliedsart (bei ermäßigt mit Nachweis, bei Fördermitglied mit Betrag), persönliche Angaben (unter 18 mit Zustimmung und Angaben des Erziehungsberechtigten), Familienmitglieder bei Familie, Arbeitsgruppen und Zeitschrift, SEPA-Zahlung mit IBAN-Prüfung, Zusammenfassung mit Satzung und Datenschutz. Der Jahresbeitrag inklusive Spende ist beim Ausfüllen immer sichtbar. Es werden keine Mitglieder angezeigt.\n\n## Creates (declare exactly these in the surface)\n- `mitgliedsantraege`: visitor fields `mitgliedsart`, `nachweis`, `foerderbetrag`, `anrede`, `vorname`, `nachname`, `geburtsdatum`, `strasse`, `plz`, `ort`, `email`, `telefon`, `erziehungsberechtigter_zustimmung`, `erziehungsberechtigter_vorname`, `erziehungsberechtigter_nachname`, `erziehungsberechtigter_email`, `familie_1_vorname`, `familie_1_nachname`, `familie_1_geburtsdatum`, `familie_2_vorname`, `familie_2_nachname`, `familie_2_geburtsdatum`, `familie_3_vorname`, `familie_3_nachname`, `familie_3_geburtsdatum`, `familie_weitere`, `arbeitsgruppen`, `zeitschrift`, `spende`, `kontoinhaber`, `iban`, `sepa_zustimmung`, `satzung_akzeptiert`, `datenschutz_akzeptiert`\n\n## Availability — mechanical, write nothing for it\nA picker (`useRecordSearch`) never offers a record another record already takes (a booked slot) — the layer leaves it out. To SHOW booked periods, call `useOccupancy(port, '<entity>')` and hand `blocked` to AvailabilityRangePicker; the integration gives the page exactly that read (dates or the reference, never who booked). Never declare a list of bookings with names or contacts to work availability out yourself.\n\nPublish: never from here — every page starts as a draft; the owner publishes it under Verwaltung → Öffentliche Seiten after the build (the plan wishes it published)\n"
+    }
+  ],
+  "tools": [
+    {
+      "id": "mitgliedsnummer-vergeben",
+      "purpose": "Vergibt beim Anlegen eines Mitglieds die nächste freie Mitgliedsnummer: höchste bereits vergebene Nummer über alle Mitglieder plus 1. Der Ablauf zum Anlegen lässt das Feld aus."
+    },
+    {
+      "id": "jahresbeitrag-berechnen",
+      "purpose": "Berechnet beim Eingang eines Mitgliedsantrags den Jahresbeitrag inklusive Spende: Einzel 60 €, ermäßigt 30 €, Familie 90 €, Fördermitglied der gewählte Förderbetrag, dazu die freiwillige Spende. Die öffentliche Seite sendet das Feld nicht selbst."
+    },
+    {
+      "id": "mitgliedsantraege-einwilligung-pruefen",
+      "purpose": "Leert die E-Mail in mitgliedsantraege, wenn „Ein Erziehungsberechtigter stimmt der Mitgliedschaft zu (nur bei unter 18)“ nicht gesetzt ist (Datenschutz)"
+    }
+  ],
+  "covered_by_platform": [
+    {
+      "wish": "Mitgliederliste einsehen, suchen und exportieren",
+      "feature": "csv_json_export"
+    },
+    {
+      "wish": "Zugriff nur für Geschäftsstelle, öffentlich sieht niemand Mitglieder",
+      "feature": "user_roles"
+    }
+  ],
+  "ownership": {
+    "mitglieder": {
+      "anrede": "intent:mitglied-aus-antrag-anlegen",
+      "vorname": "intent:mitglied-aus-antrag-anlegen",
+      "nachname": "intent:mitglied-aus-antrag-anlegen",
+      "geburtsdatum": "intent:mitglied-aus-antrag-anlegen",
+      "strasse": "intent:mitglied-aus-antrag-anlegen",
+      "hausnummer": "intent:mitglied-aus-antrag-anlegen",
+      "plz": "intent:mitglied-aus-antrag-anlegen",
+      "ort": "intent:mitglied-aus-antrag-anlegen",
+      "email": "intent:mitglied-aus-antrag-anlegen",
+      "telefon": "intent:mitglied-aus-antrag-anlegen",
+      "mitgliedsart": "intent:mitglied-aus-antrag-anlegen",
+      "arbeitsgruppen": "intent:mitglied-aus-antrag-anlegen",
+      "zeitschrift": "intent:mitglied-aus-antrag-anlegen",
+      "kontoinhaber": "intent:mitglied-aus-antrag-anlegen",
+      "iban": "intent:mitglied-aus-antrag-anlegen",
+      "sepa_mandat": "intent:mitglied-aus-antrag-anlegen",
+      "status": "intent:mitglied-aktivieren",
+      "hauptmitglied": "intent:mitglied-aus-antrag-anlegen",
+      "eintrittsdatum": "intent:mitglied-aktivieren",
+      "mitgliedsnummer": "tool:mitgliedsnummer-vergeben"
+    },
+    "mitgliedsantraege": {
+      "mitglied": "intent:mitglied-aus-antrag-anlegen",
+      "jahresbeitrag": "tool:jahresbeitrag-berechnen"
+    }
+  },
+  "dashboard": {
+    "focus": [
+      "Neue Mitgliedsanträge zur Prüfung",
+      "Mitglieder im Status beantragt",
+      "Mitglieder ohne Mitgliedsnummer"
+    ],
+    "hints": [
+      "Anträge prüfen, Mitglied anlegen und Nummer vergeben",
+      "Familienmitglieder hängen am Hauptmitglied"
+    ],
+    "views": [],
+    "writes": [],
+    "wishes": []
+  }
+}
